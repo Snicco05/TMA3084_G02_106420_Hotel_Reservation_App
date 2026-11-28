@@ -3,36 +3,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_reservation_app/room_list_page.dart';
 import 'package:hotel_reservation_app/room_type.dart';
 
-Future<void> pumpRooms(WidgetTester tester) async {
+Future<void> pumpSummary(WidgetTester tester) async {
   await tester.pumpWidget(
-    const MaterialApp(
+    MaterialApp(
       home: RoomListPage(
+        guestName: 'Ali Hassan',
+        phone: '0123456789',
         preferred: RoomPreference.family,
         guests: 4,
-        checkIn: '20/11/2026',
+        checkInDate: DateTime(2026, 11, 20),
+        checkInTime: '3:00 PM',
+        checkOutDate: DateTime(2026, 11, 22),
+        checkOutTime: '12:00 PM',
+        includeBreakfast: true,
+        specialRequest: 'Extra towels',
       ),
     ),
   );
 }
 
-List<ExpansionPanel> panels(WidgetTester tester) {
-  return tester
-      .widget<ExpansionPanelList>(find.byType(ExpansionPanelList))
-      .children;
-}
-
 void main() {
-  testWidgets('preferred room starts expanded', (tester) async {
-    await pumpRooms(tester);
-    expect(panels(tester).map((p) => p.isExpanded), [false, false, true]);
+  testWidgets('displays chosen room details, total fee, and guest info',
+      (tester) async {
+    await pumpSummary(tester);
+
+    expect(find.text('Family Room'), findsOneWidget);
+    expect(find.text('Name: Ali Hassan'), findsOneWidget);
+    expect(find.text('RM 690'), findsOneWidget); // (320 + 25) * 2 nights
   });
 
-  testWidgets('tapping a collapsed header opens that panel', (tester) async {
-    await pumpRooms(tester);
+  testWidgets(
+      'displays 100% cancellation refund deadline 2 days before check-in',
+      (tester) async {
+    await pumpSummary(tester);
 
-    await tester.tap(find.text('Single Room'));
-    await tester.pumpAndSettle();
-
-    expect(panels(tester).map((p) => p.isExpanded), [true, false, true]);
+    expect(
+      find.textContaining('100% Cancellation Fees refund before'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('will be accepted'), findsOneWidget);
   });
 }

@@ -1,15 +1,7 @@
 String? validateName(String? value) {
   final name = value?.trim() ?? '';
-  if (name.isEmpty) return 'Please enter your name';
+  if (name.isEmpty) return 'Please enter your full name';
   if (name.length < 3) return 'Name must have at least 3 characters';
-  return null;
-}
-
-String? validateEmail(String? value) {
-  final email = value?.trim() ?? '';
-  if (email.isEmpty) return 'Please enter your email';
-  final pattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-  if (!pattern.hasMatch(email)) return 'Enter a valid email address';
   return null;
 }
 
@@ -24,6 +16,14 @@ String? validatePhone(String? value) {
 
 String? validateCheckIn(DateTime? date) {
   if (date == null) return 'Choose a check-in date';
+  return null;
+}
+
+String? validateCheckOut(DateTime? checkIn, DateTime? checkOut) {
+  if (checkOut == null) return 'Choose a check-out date';
+  if (checkIn != null && !checkOut.isAfter(checkIn)) {
+    return 'Check-out must be after check-in date';
+  }
   return null;
 }
 

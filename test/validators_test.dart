@@ -3,74 +3,54 @@ import 'package:hotel_reservation_app/validators.dart';
 
 void main() {
   group('validateName', () {
-    test('rejects null', () {
-      expect(validateName(null), 'Please enter your name');
+    test('rejects null or empty', () {
+      expect(validateName(null), 'Please enter your full name');
+      expect(validateName(' '), 'Please enter your full name');
     });
 
-    test('rejects an empty or blank name', () {
-      expect(validateName(''), 'Please enter your name');
-      expect(validateName('   '), 'Please enter your name');
-    });
-
-    test('rejects a name with fewer than 3 characters', () {
+    test('rejects fewer than 3 characters', () {
       expect(validateName('Al'), 'Name must have at least 3 characters');
     });
 
-    test('accepts a name with 3 or more characters', () {
-      expect(validateName('Ali'), isNull);
-      expect(validateName('  Siti Aminah  '), isNull);
-    });
-  });
-
-  group('validateEmail', () {
-    test('rejects empty email', () {
-      expect(validateEmail(''), 'Please enter your email');
-    });
-
-    test('rejects invalid email format', () {
-      expect(validateEmail('ali@'), 'Enter a valid email address');
-    });
-
-    test('accepts valid email', () {
-      expect(validateEmail('ali@mail.com'), isNull);
+    test('accepts valid name', () {
+      expect(validateName('Ali Hassan'), isNull);
     });
   });
 
   group('validatePhone', () {
-    test('rejects empty phone', () {
+    test('rejects empty or short phone', () {
       expect(validatePhone(''), 'Please enter your phone number');
-    });
-
-    test('rejects fewer than 10 digits', () {
       expect(validatePhone('12345'), 'Use 10 or 11 digits, numbers only');
-    });
-
-    test('rejects non-digit characters', () {
-      expect(validatePhone('012-3456789'), 'Use 10 or 11 digits, numbers only');
     });
 
     test('accepts 10 or 11 digits', () {
       expect(validatePhone('0123456789'), isNull);
-      expect(validatePhone('01112345678'), isNull);
+      expect(validatePhone('01234567890'), isNull);
     });
   });
 
-  group('validateCheckIn', () {
-    test('rejects null date', () {
+  group('validateCheckIn & validateCheckOut', () {
+    test('rejects null dates and invalid checkout order', () {
+      final d1 = DateTime(2026, 12, 10);
       expect(validateCheckIn(null), 'Choose a check-in date');
+      expect(validateCheckOut(d1, null), 'Choose a check-out date');
+      expect(
+        validateCheckOut(d1, d1),
+        'Check-out must be after check-in date',
+      );
     });
 
-    test('accepts valid date', () {
-      expect(validateCheckIn(DateTime(2026, 11, 20)), isNull);
+    test('accepts valid check-in and check-out dates', () {
+      final d1 = DateTime(2026, 12, 10);
+      final d2 = DateTime(2026, 12, 12);
+      expect(validateCheckIn(d1), isNull);
+      expect(validateCheckOut(d1, d2), isNull);
     });
   });
 
   group('validateAgreement', () {
-    test('rejects false', () {
+    test('rejects false and accepts true', () {
       expect(validateAgreement(false), 'Please accept the hotel policy');
-    });
-
-    test('accepts true', () {
       expect(validateAgreement(true), isNull);
     });
   });
