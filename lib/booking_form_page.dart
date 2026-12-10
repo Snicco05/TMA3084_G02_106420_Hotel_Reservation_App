@@ -5,6 +5,7 @@ import 'ai_concierge_service.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
+import 'hotel_map_screen.dart';
 
 class BookingFormPage extends StatefulWidget {
   final FirebaseAuth? auth;
@@ -284,6 +285,18 @@ class _BookingFormPageState extends State<BookingFormPage> {
         backgroundColor: scheme.primary.withValues(alpha: 0.70),
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.map_outlined),
+            tooltip: 'View Resorts Map',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => HotelMapScreen(firestore: _firestore),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
