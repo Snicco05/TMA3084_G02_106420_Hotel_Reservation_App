@@ -1,19 +1,22 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/material.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class BookingFormPage extends StatefulWidget {
-  const BookingFormPage({super.key});
+  final FirebaseAuth? auth;
+  final FirebaseFirestore? firestore;
+  const BookingFormPage({super.key, this.auth, this.firestore});
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
 }
 
 class _BookingFormPageState extends State<BookingFormPage> {
+  FirebaseAuth get _auth => widget.auth ?? FirebaseAuth.instance;
+  FirebaseFirestore get _firestore => widget.firestore ?? FirebaseFirestore.instance;
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
@@ -45,6 +48,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
     super.dispose();
   }
 
+  @override 
   void initState(){
     super.initState();
     _seedHotelsIfEmpty();
@@ -54,7 +58,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
       _roomCatalog.firstWhere((r) => r.preference == _selectedRoom);
 
   Future<void> _seedHotelsIfEmpty() async {
-    final hotelsRef = FirebaseFirestore.instance.collection('hotels');
+    final hotelsRef = _firestore.collection('hotels');
     final existing = await hotelsRef.limit(1).get();
     if (existing.docs.isNotEmpty) return;
 
@@ -154,8 +158,11 @@ class _BookingFormPageState extends State<BookingFormPage> {
     }
 
     final guestName = _nameController.text.trim();
-    final user = FirebaseAuth.instance.currentUser;
-    await FirebaseFirestore.instance.collection('reservations').add({
+    final checkInTimeStr = _checkInTime.format(context);
+    final checkOutTimeStr = _checkOutTime.format(context);
+  
+    final user = _auth.currentUser;
+    await _firestore.collection('reservations').add({
       'userId': user?.uid,
       'userEmail': user?.email,
       'hotelName': 'The Pretty Resort — Bintulu Seaside',
@@ -164,13 +171,15 @@ class _BookingFormPageState extends State<BookingFormPage> {
       'roomType': _currentRoomInfo.name,
       'guests': _guests.round(),
       'checkInDate': Timestamp.fromDate(_checkInDate!),
-      'checkInTime': _checkInTime.format(context),
+      'checkInTime': checkInTimeStr,
       'checkOutDate': Timestamp.fromDate(_checkOutDate!),
-      'checkOutTime': _checkOutTime.format(context),
+      'checkOutTime': checkOutTimeStr,
       'includeBreakfast': _includeBreakfast,
       'specialRequest': _requestController.text.trim(),
       'createdAt': FieldValue.serverTimestamp(),
     });
+
+    if(!mounted) return;
 
     await showDialog<void>(
       context: context,
@@ -214,9 +223,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
           preferred: _selectedRoom,
           guests: _guests.round(),
           checkInDate: _checkInDate!,
-          checkInTime: _checkInTime.format(context),
+          checkInTime: checkInTimeStr,
           checkOutDate: _checkOutDate!,
-          checkOutTime: _checkOutTime.format(context),
+          checkOutTime: checkOutTimeStr,
           includeBreakfast: _includeBreakfast,
           specialRequest: _requestController.text.trim(),
         ),
@@ -245,7 +254,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
             onPressed: ()async{
-              await FirebaseAuth.instance.signOut();
+              await _auth.signOut();
             },
           ),
         ],
@@ -679,12 +688,12 @@ class _BookingFormPageState extends State<BookingFormPage> {
                           ),
                           const SizedBox(height: 8),
                           StreamBuilder<QuerySnapshot>(
-                            stream: FirebaseFirestore.instance
+                            stream: _firestore
                                 .collection('reservations')
                                 .where(
                                   'userId',
                                   isEqualTo:
-                                      FirebaseAuth.instance.currentUser?.uid,
+                                      _auth.currentUser?.uid,
                                 )
                                 .snapshots(),
                             builder: (context, snapshot) {

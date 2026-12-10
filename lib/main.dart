@@ -1,12 +1,12 @@
-import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
-import 'package:flutter/material.dart';
-import 'booking_form_page.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
 import 'auth_page.dart';
+import 'booking_form_page.dart';
 import 'firebase_options.dart';
 
-void main() async{
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
@@ -15,10 +15,15 @@ void main() async{
 }
 
 class PrettyResortApp extends StatelessWidget {
-  const PrettyResortApp({super.key});
+  final FirebaseAuth? auth;
+  final FirebaseFirestore? firestore;
+
+  const PrettyResortApp({super.key, this.auth, this.firestore});
 
   @override
   Widget build(BuildContext context) {
+    final effectiveAuth = auth ?? FirebaseAuth.instance;
+
     return MaterialApp(
       title: 'The Pretty Resort',
       debugShowCheckedModeBanner: false,
@@ -37,15 +42,15 @@ class PrettyResortApp extends StatelessWidget {
         ),
       ),
       home: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
-        builder: (context, snapshot){
-          if(snapshot.connectionState == ConnectionState.waiting){
+        stream: effectiveAuth.authStateChanges(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Scaffold(
               body: Center(child: CircularProgressIndicator()),
             );
           }
-          if(snapshot.hasData){
-            return const BookingFormPage();
+          if (snapshot.hasData) {
+            return BookingFormPage(auth: effectiveAuth, firestore: firestore);
           }
           return const AuthPage();
         },
