@@ -1,7 +1,15 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 import 'package:flutter/material.dart';
 import 'booking_form_page.dart';
 
-void main() => runApp(const PrettyResortApp());
+void main() async{
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  runApp(const PrettyResortApp());
+}
 
 class PrettyResortApp extends StatelessWidget {
   const PrettyResortApp({super.key});
