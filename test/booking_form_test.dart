@@ -1,3 +1,5 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_reservation_app/booking_form_page.dart';
@@ -6,7 +8,21 @@ Future<void> pumpForm(WidgetTester tester) async {
   tester.view.physicalSize = const Size(900, 3200);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(const MaterialApp(home: BookingFormPage()));
+
+  final mockAuth = MockFirebaseAuth(
+    mockUser: MockUser(uid: 'test-uid', email: 'test@prettyresort.com'),
+    signedIn: true,
+  );
+  final fakeFirestore = FakeFirebaseFirestore();
+
+  await tester.pumpWidget(
+    MaterialApp(
+      home: BookingFormPage(
+        auth: mockAuth,
+        firestore: fakeFirestore,
+      ),
+    ),
+  );
 }
 
 Finder field(String label) => find.widgetWithText(TextFormField, label);

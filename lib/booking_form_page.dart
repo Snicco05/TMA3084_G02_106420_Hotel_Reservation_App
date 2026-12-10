@@ -1,16 +1,22 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class BookingFormPage extends StatefulWidget {
-  const BookingFormPage({super.key});
+  final FirebaseAuth? auth;
+  final FirebaseFirestore? firestore;
+  const BookingFormPage({super.key, this.auth, this.firestore});
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
 }
 
 class _BookingFormPageState extends State<BookingFormPage> {
+  FirebaseAuth get _auth => widget.auth ?? FirebaseAuth.instance;
+  FirebaseFirestore get _firestore => widget.firestore ?? FirebaseFirestore.instance;
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
@@ -42,8 +48,38 @@ class _BookingFormPageState extends State<BookingFormPage> {
     super.dispose();
   }
 
+  @override 
+  void initState(){
+    super.initState();
+    _seedHotelsIfEmpty();
+  }
+
   RoomType get _currentRoomInfo =>
       _roomCatalog.firstWhere((r) => r.preference == _selectedRoom);
+
+  Future<void> _seedHotelsIfEmpty() async {
+    final hotelsRef = _firestore.collection('hotels');
+    final existing = await hotelsRef.limit(1).get();
+    if (existing.docs.isNotEmpty) return;
+
+    await hotelsRef.add({
+      'name': 'The Pretty Resort — Bintulu Seaside',
+      'location': 'Bintulu, Sarawak',
+      'latitude': 3.1713,
+      'longitude': 113.0419,
+      'rating': 4.8,
+      'startingPrice': 180,
+    });
+
+    await hotelsRef.add({
+      'name': 'The Pretty Resort — Kuching Waterfront',
+      'location': 'Kuching, Sarawak',
+      'latitude': 1.5586,
+      'longitude': 110.3440,
+      'rating': 4.9,
+      'startingPrice': 220,
+    });
+  }
 
   // choose check in date
   Future<void> _pickCheckInDate() async {
@@ -122,6 +158,28 @@ class _BookingFormPageState extends State<BookingFormPage> {
     }
 
     final guestName = _nameController.text.trim();
+    final checkInTimeStr = _checkInTime.format(context);
+    final checkOutTimeStr = _checkOutTime.format(context);
+  
+    final user = _auth.currentUser;
+    await _firestore.collection('reservations').add({
+      'userId': user?.uid,
+      'userEmail': user?.email,
+      'hotelName': 'The Pretty Resort — Bintulu Seaside',
+      'guestName': guestName,
+      'phone': _phoneController.text.trim(),
+      'roomType': _currentRoomInfo.name,
+      'guests': _guests.round(),
+      'checkInDate': Timestamp.fromDate(_checkInDate!),
+      'checkInTime': checkInTimeStr,
+      'checkOutDate': Timestamp.fromDate(_checkOutDate!),
+      'checkOutTime': checkOutTimeStr,
+      'includeBreakfast': _includeBreakfast,
+      'specialRequest': _requestController.text.trim(),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    if(!mounted) return;
 
     await showDialog<void>(
       context: context,
@@ -165,9 +223,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
           preferred: _selectedRoom,
           guests: _guests.round(),
           checkInDate: _checkInDate!,
-          checkInTime: _checkInTime.format(context),
+          checkInTime: checkInTimeStr,
           checkOutDate: _checkOutDate!,
-          checkOutTime: _checkOutTime.format(context),
+          checkOutTime: checkOutTimeStr,
           includeBreakfast: _includeBreakfast,
           specialRequest: _requestController.text.trim(),
         ),
@@ -191,6 +249,15 @@ class _BookingFormPageState extends State<BookingFormPage> {
         centerTitle: true,
         backgroundColor: scheme.primary.withValues(alpha: 0.70),
         elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
+            onPressed: ()async{
+              await _auth.signOut();
+            },
+          ),
+        ],
       ),
       body: Stack(
         fit: StackFit.expand,
@@ -599,6 +666,85 @@ class _BookingFormPageState extends State<BookingFormPage> {
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.88),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Saved Reservations (Cloud Firestore)',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          StreamBuilder<QuerySnapshot>(
+                            stream: _firestore
+                                .collection('reservations')
+                                .where(
+                                  'userId',
+                                  isEqualTo:
+                                      _auth.currentUser?.uid,
+                                )
+                                .snapshots(),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState ==
+                                  ConnectionState.waiting) {
+                                return const Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(12),
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                );
+                              }
+                              final docs = snapshot.data?.docs ?? [];
+                              if (docs.isEmpty) {
+                                return const Text(
+                                  'No reservations saved yet. Submit the form above to book!',
+                                );
+                              }
+                              return ListView.separated(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: docs.length,
+                                separatorBuilder: (_, _) => const Divider(),
+                                itemBuilder: (context, index) {
+                                  final doc = docs[index];
+                                  final data =
+                                      doc.data() as Map<String, dynamic>;
+                                  return ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: const Icon(Icons.hotel),
+                                    title: Text(
+                                      '${data['guestName'] ?? 'Guest'} — ${data['roomType'] ?? ''}',
+                                    ),
+                                    subtitle: Text(
+                                      '${data['hotelName'] ?? 'The Pretty Resort'} (${data['guests'] ?? 1} guests)',
+                                    ),
+                                    trailing: IconButton(
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        color: Colors.redAccent,
+                                      ),
+                                      tooltip: 'Cancel Reservation',
+                                      onPressed: () =>
+                                          doc.reference.delete(),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   ],
