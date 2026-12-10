@@ -57,7 +57,6 @@ class DefaultFirebaseOptions {
     projectId: 'pretty-resort-lab07',
     storageBucket: 'pretty-resort-lab07.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBk44VLKcpmyCCIVkDEZfAPQVe4988KUmo',
     appId: '1:710098528552:ios:996464749c56d8eff7481d',
@@ -66,7 +65,6 @@ class DefaultFirebaseOptions {
     storageBucket: 'pretty-resort-lab07.firebasestorage.app',
     iosBundleId: 'com.example.hotelReservationApp',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyBk44VLKcpmyCCIVkDEZfAPQVe4988KUmo',
     appId: '1:710098528552:ios:996464749c56d8eff7481d',

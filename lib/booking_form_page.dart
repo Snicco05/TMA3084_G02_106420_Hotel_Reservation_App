@@ -1,3 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/material.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
@@ -191,6 +193,15 @@ class _BookingFormPageState extends State<BookingFormPage> {
         centerTitle: true,
         backgroundColor: scheme.primary.withValues(alpha: 0.70),
         elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
+            onPressed: ()async{
+              await FirebaseAuth.instance.signOut();
+            },
+          ),
+        ],
       ),
       body: Stack(
         fit: StackFit.expand,
