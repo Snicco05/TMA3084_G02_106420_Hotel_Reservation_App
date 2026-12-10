@@ -12,6 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Create dummy .env for CI
+        run: touch .env
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -25,9 +28,6 @@ jobs:
 
       - name: Run tests with coverage
         run: flutter test --coverage
-
-      - name: Create dummy .env for CI
-        run: touch .env
 
       - name: Check the coverage threshold
         run: |
