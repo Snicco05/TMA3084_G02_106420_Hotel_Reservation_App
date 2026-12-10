@@ -1,14 +1,22 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'ai_concierge_service.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 class BookingFormPage extends StatefulWidget {
   final FirebaseAuth? auth;
   final FirebaseFirestore? firestore;
-  const BookingFormPage({super.key, this.auth, this.firestore});
+  final HotelAiConcierge? aiConcierge;
+
+  const BookingFormPage({
+    super.key,
+    this.auth,
+    this.firestore,
+    this.aiConcierge,
+  });
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -16,7 +24,11 @@ class BookingFormPage extends StatefulWidget {
 
 class _BookingFormPageState extends State<BookingFormPage> {
   FirebaseAuth get _auth => widget.auth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _firestore => widget.firestore ?? FirebaseFirestore.instance;
+  FirebaseFirestore get _firestore =>
+      widget.firestore ?? FirebaseFirestore.instance;
+  HotelAiConcierge get _aiConcierge =>
+      widget.aiConcierge ?? FirebaseHotelAiConcierge();
+
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
@@ -30,13 +42,16 @@ class _BookingFormPageState extends State<BookingFormPage> {
   DateTime? _checkOutDate;
   TimeOfDay _checkOutTime = const TimeOfDay(hour: 12, minute: 0);
 
-  double _guests = 2; // original value of guests
+  double _guests = 2;
   bool _includeBreakfast = false;
   bool _acceptedPolicy = false;
 
   String? _checkInError;
   String? _checkOutError;
   String? _policyError;
+
+  String? _aiTip;
+  bool _isLoadingAi = false;
 
   late final List<RoomType> _roomCatalog = buildRooms(_selectedRoom);
 
@@ -48,8 +63,8 @@ class _BookingFormPageState extends State<BookingFormPage> {
     super.dispose();
   }
 
-  @override 
-  void initState(){
+  @override
+  void initState() {
     super.initState();
     _seedHotelsIfEmpty();
   }
@@ -81,7 +96,30 @@ class _BookingFormPageState extends State<BookingFormPage> {
     });
   }
 
-  // choose check in date
+  Future<void> _askAiConcierge() async {
+    setState(() {
+      _isLoadingAi = true;
+      _aiTip = null;
+    });
+    try {
+      final reply = await _aiConcierge.getRecommendation(
+        roomType: _currentRoomInfo.name,
+        guests: _guests.round(),
+        includeBreakfast: _includeBreakfast,
+        specialRequest: _requestController.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() => _aiTip = reply);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _aiTip = 'AI Concierge unavailable: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingAi = false);
+      }
+    }
+  }
+
   Future<void> _pickCheckInDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -100,7 +138,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
     });
   }
 
-  // choose check in time
   Future<void> _pickCheckInTime() async {
     final picked = await showTimePicker(
       context: context,
@@ -110,7 +147,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
     setState(() => _checkInTime = picked);
   }
 
-  // choose checkout date
   Future<void> _pickCheckOutDate() async {
     final base = _checkInDate ?? DateTime.now();
     final earliest = base.add(const Duration(days: 1));
@@ -127,7 +163,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
     });
   }
 
-  // choose checkout time
   Future<void> _pickCheckOutTime() async {
     final picked = await showTimePicker(
       context: context,
@@ -138,7 +173,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
   }
 
   Future<void> _submit() async {
-    // expand personal details if any text field is invalid so errors are visible
     final formIsValid = _formKey.currentState!.validate();
     final inErr = validateCheckIn(_checkInDate);
     final outErr = validateCheckOut(_checkInDate, _checkOutDate);
@@ -160,7 +194,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
     final guestName = _nameController.text.trim();
     final checkInTimeStr = _checkInTime.format(context);
     final checkOutTimeStr = _checkOutTime.format(context);
-  
+
     final user = _auth.currentUser;
     await _firestore.collection('reservations').add({
       'userId': user?.uid,
@@ -179,7 +213,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
       'createdAt': FieldValue.serverTimestamp(),
     });
 
-    if(!mounted) return;
+    if (!mounted) return;
 
     await showDialog<void>(
       context: context,
@@ -253,7 +287,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
-            onPressed: ()async{
+            onPressed: () async {
               await _auth.signOut();
             },
           ),
@@ -262,7 +296,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // full screen background image
           Image.asset(
             'assets/images/backgroundApp.png',
             fit: BoxFit.cover,
@@ -303,7 +336,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    // 5 ExpansionPanelList
                     ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: ExpansionPanelList(
@@ -312,7 +344,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
                           setState(() => _panelExpanded[index] = isExpanded);
                         },
                         children: [
-                          // personal details
                           ExpansionPanel(
                             isExpanded: _panelExpanded[0],
                             canTapOnHeader: true,
@@ -350,7 +381,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
                               ),
                             ),
                           ),
-                          // room type
                           ExpansionPanel(
                             isExpanded: _panelExpanded[1],
                             canTapOnHeader: true,
@@ -393,7 +423,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
                                                 () => _selectedRoom = next.first),
                                   ),
                                   const SizedBox(height: 12),
-                                  // AnimatedSwitcher for Room Amenities
                                   AnimatedSwitcher(
                                     duration: const Duration(milliseconds: 280),
                                     child: Container(
@@ -448,7 +477,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
                               ),
                             ),
                           ),
-                          // check in
                           ExpansionPanel(
                             isExpanded: _panelExpanded[2],
                             canTapOnHeader: true,
@@ -508,7 +536,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
                               ),
                             ),
                           ),
-                          // check out panel
                           ExpansionPanel(
                             isExpanded: _panelExpanded[3],
                             canTapOnHeader: true,
@@ -568,7 +595,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
                               ),
                             ),
                           ),
-                          // special request (optional)
                           ExpansionPanel(
                             isExpanded: _panelExpanded[4],
                             canTapOnHeader: true,
@@ -597,7 +623,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    // AnimatedContainer for Policy Acceptance Card
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 280),
                       curve: Curves.easeInOut,
@@ -649,8 +674,58 @@ class _BookingFormPageState extends State<BookingFormPage> {
                         ),
                         child: Text(_policyError!, style: errorStyle),
                       ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.90),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: scheme.primary.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.auto_awesome, color: scheme.primary),
+                              const SizedBox(width: 8),
+                              const Expanded(
+                                child: Text(
+                                  'AI Stay Concierge (Gemini)',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ),
+                              OutlinedButton(
+                                onPressed:
+                                    _isLoadingAi ? null : _askAiConcierge,
+                                child: _isLoadingAi
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Text('Get Tips'),
+                              ),
+                            ],
+                          ),
+                          if (_aiTip != null) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              _aiTip!,
+                              style: const TextStyle(fontSize: 13, height: 1.4),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 16),
-                    // Submit Button
                     FilledButton.icon(
                       onPressed: _submit,
                       style: FilledButton.styleFrom(
@@ -668,7 +743,6 @@ class _BookingFormPageState extends State<BookingFormPage> {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 20),
                     Container(
                       padding: const EdgeInsets.all(14),
@@ -692,8 +766,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                                 .collection('reservations')
                                 .where(
                                   'userId',
-                                  isEqualTo:
-                                      _auth.currentUser?.uid,
+                                  isEqualTo: _auth.currentUser?.uid,
                                 )
                                 .snapshots(),
                             builder: (context, snapshot) {
@@ -736,8 +809,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                                         color: Colors.redAccent,
                                       ),
                                       tooltip: 'Cancel Reservation',
-                                      onPressed: () =>
-                                          doc.reference.delete(),
+                                      onPressed: () => doc.reference.delete(),
                                     ),
                                   );
                                 },
