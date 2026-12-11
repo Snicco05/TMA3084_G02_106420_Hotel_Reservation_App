@@ -248,14 +248,19 @@ class _HotelMapScreenState extends State<HotelMapScreen> {
       ),
       body: Stack(
         children: [
-          FmMap(
+          FlutterMap(
             mapController: _mapController,
-            mapOptions: MapOptions(
+            options: MapOptions(
               initialCenter: _fcsitUnimas,
               initialZoom: _currentZoom,
             ),
-            markers: markers,
-            urlTemplate: _mapTilerUrl,
+            children: [
+              TileLayer(
+                urlTemplate: _mapTilerUrl,
+                userAgentPackageName: 'com.example.hotel_reservation_app',
+              ),
+              MarkerLayer(markers: markers),
+            ],
           ),
           if (_statusMessage != null)
             Positioned(
