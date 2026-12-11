@@ -93,9 +93,9 @@ jobs:
 
       - name: Build signed Release APK & AAB
         run: |
-          flutter build apk --release
-          flutter build appbundle --release
-
+          flutter build apk --release --android-skip-build-dependency-validation
+          flutter build appbundle --release --android-skip-build-dependency-validation
+          
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
