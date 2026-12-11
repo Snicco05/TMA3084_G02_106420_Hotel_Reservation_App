@@ -1,12 +1,13 @@
-## The Pretty Resort — Hotel Reservation App v0.2.0-prototype
+## The Pretty Resort — Hotel Reservation App v1.0.0
 
-### What works
-- Rebranded **The Pretty Resort** UI with a purple/pink Material 3 theme and full-screen resort background image
-- 5-section `ExpansionPanelList` booking layout (`1. Personal Details`, `2. Room Type`, `3. Check-in`, `4. Check-out`, `5. Special Request`)
-- Form and field validation for guest full name (minimum 3 characters), 10–11 digit phone number, check-in date, check-out date strictly after check-in, and hotel policy acceptance
-- `SegmentedButton` room selector (Single RM 80, Double RM 120, Family RM 320) with `AnimatedSwitcher` amenities card, guest count `Slider`, optional breakfast `SwitchListTile` (+RM 25/night), and `AnimatedContainer` policy card
-- Reservation confirmation `AlertDialog` displaying the 2-day free cancellation policy, followed by a floating confirmation `SnackBar` and navigation to **The Pretty Resort Summary** receipt screen showing calculated total fee and 100% refund deadline
+### What's New & What Works
+- **Authentication & Cloud Persistence (Firebase):** User registration, login, and sign-out via Firebase Authentication, with reservations saved to and retrieved from Cloud Firestore
+- **Interactive Resort Map & Geolocation:** Google Maps integration displaying resort markers, custom camera/zoom controls, real-time GPS location ("Locate me"), nearest resort distance calculation, and explicit permission-denied handling
+- **Reservation Workflow & Theme:** Purple/pink Material 3 UI with a 5-section `ExpansionPanelList` booking form (`Personal Details`, `Room Type`, `Check-in`, `Check-out`, `Special Request`), room `SegmentedButton` (Single RM 80, Double RM 120, Family RM 320), guest `Slider`, breakfast `SwitchListTile` (+RM 25/night), input validation, and booking receipt summary with 2-day free cancellation policy
 
-### Quality
-- 15 automated unit and widget tests passing (`validators_test.dart`, `booking_form_test.dart`, `room_list_test.dart`) with **93.1%** line coverage (`324 / 348` lines)
-- GitHub Actions CI runs `flutter analyze` (0 issues), `flutter test --coverage`, enforces the `>= 60%` line coverage gate, and uploads the `coverage-report` artifact
+### Quality & Verification
+- **Automated Testing:** Unit and widget test suites passing across validators, booking form, room list, authentication, Firestore service, and map screen (`flutter analyze` 0 issues; line coverage above the `>= 60%` CI gate)
+- **Usability Verification:** Validated with 2 target testers (100% task completion rate across authentication, reservation creation, and map/location controls)
+
+### Release Artifacts
+- Signed Android release **APK** (`app-release.apk`) and **Android App Bundle** (`app-release.aab`) built and published via GitHub Actions CI/CD
