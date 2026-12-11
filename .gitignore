@@ -3,6 +3,7 @@
 *.log
 *.pyc
 *.swp
+*.jks
 .DS_Store
 .atom/
 .build/
@@ -48,3 +49,5 @@ app.*.map.json
 .widget_preview/
 
 .env
+
+android/key.properties
