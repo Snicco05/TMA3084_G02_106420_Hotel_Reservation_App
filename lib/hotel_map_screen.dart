@@ -85,7 +85,7 @@ class _HotelMapScreenState extends State<HotelMapScreen> {
           if (!mounted) return;
           setState(() {
             _statusMessage =
-                'Location permission denied. Allow location access to find the nearest hotel.';
+                'Location permission denied. Location access is off. Allow location access to find the nearest hotel.';
             _isError = true;
             _isLoadingLocation = false;
           });
@@ -97,7 +97,7 @@ class _HotelMapScreenState extends State<HotelMapScreen> {
         if (!mounted) return;
         setState(() {
           _statusMessage =
-              'Location permission permanently denied. Enable it in device settings.';
+              'Location permission permanently denied. Location access is off. Enable it in device settings to find the nearest hotel.';
           _isError = true;
           _isLoadingLocation = false;
         });
@@ -267,33 +267,35 @@ class _HotelMapScreenState extends State<HotelMapScreen> {
               top: 12,
               left: 12,
               right: 12,
-              child: Material(
-                elevation: 4,
-                borderRadius: BorderRadius.circular(10),
-                color: _isError ? Colors.red.shade50 : Colors.green.shade50,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _isError
-                            ? Icons.error_outline
-                            : Icons.check_circle_outline,
-                        color: _isError ? Colors.red : Colors.green.shade800,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _statusMessage!,
-                          style: TextStyle(
-                            color: _isError
-                                ? Colors.red.shade900
-                                : Colors.green.shade900,
-                            fontWeight: FontWeight.w600,
+              child: IgnorePointer(
+                child: Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(10),
+                  color: _isError ? Colors.red.shade50 : Colors.green.shade50,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _isError
+                              ? Icons.error_outline
+                              : Icons.check_circle_outline,
+                          color: _isError ? Colors.red : Colors.green.shade800,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _statusMessage!,
+                            style: TextStyle(
+                              color: _isError
+                                  ? Colors.red.shade900
+                                  : Colors.green.shade900,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
